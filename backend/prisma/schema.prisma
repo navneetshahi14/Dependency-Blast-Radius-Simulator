@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// models required -> Service, Dependency, Simulation 
+
+model Service {
+  id          String     @id @default(uuid())
+  name        String  @unique
+  description String?
+
+  owner       String?
+  criticality Int           @default(1)
+  status      ServiceStatus @default(HEALTHY)
+
+  dependencies Dependency[] @relation("Source")
+  dependents   Dependency[] @relation("Target")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([owner])
+  @@index([status])
+}
+
+model Dependency {
+  id String @id @default(uuid())
+
+  sourceId String
+  targetId String
+
+  source Service @relation(name: "Source", fields: [sourceId], references: [id], onDelete: Cascade)
+
+  target Service @relation(name: "Target", fields: [targetId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([sourceId, targetId])
+  @@index([sourceId])
+  @@index([targetId])
+}
+
+model Simulation {
+  id String @id @default(uuid())
+
+  failedServices   Json
+  impactedServices Json
+
+  blastRadius Int
+
+  severityScore Int
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([severityScore])
+}
+
+enum ServiceStatus {
+  HEALTHY
+  DEGRADED
+  FAILED
+}
